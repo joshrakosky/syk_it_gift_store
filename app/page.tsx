@@ -51,7 +51,7 @@ export default function LoginPage() {
           <div className="mb-4 flex justify-center">
             <StrykerLogo className="max-w-[160px]" />
           </div>
-          <h2 className="font-display mb-2 text-2xl font-semibold text-gray-800">IT Gift Store</h2>
+          <h2 className="font-display mb-2 text-2xl font-semibold text-gray-800">Gift Store</h2>
           <p className="text-gray-600">Enter your work email to continue</p>
         </div>
 

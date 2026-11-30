@@ -33,7 +33,7 @@ export default function InstructionsPage() {
       <div className="relative z-10 w-full max-w-2xl rounded-lg bg-white p-5 shadow-lg sm:p-8 md:p-10">
         <h1 className="font-display mb-4 text-2xl font-bold text-gray-900">Before you shop</h1>
         <p className="mb-6 text-gray-700">
-          Welcome to the Stryker IT gift store. Please read these notes, then choose products within your budget.
+          Welcome to the Stryker gift store. Please read these notes, then choose products within your budget.
         </p>
 
         <ul className="mb-8 list-disc space-y-3 pl-5 text-gray-700">
