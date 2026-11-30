@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Stryker brand fonts from the brand cheat sheet / IVS kit. */
+@font-face {
+  font-family: 'Futura for Stryker';
+  src: url('/fonts/FuturaforStryker-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Egyptienne for Stryker';
+  src: url('/fonts/EgyptienneforStryker-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Stryker gift store — navy surface + brand gold (#FFB81C) */
+  --background: #0b1220;
+  --foreground: #ffffff;
+  --syk-navy: #0b1220;
+  --syk-gold: #ffb81c;
+  --syk-gold-hover: #e5a617;
+  --font-display: 'Futura for Stryker', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'Egyptienne for Stryker', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-syk-navy: var(--syk-navy);
+  --color-syk-gold: var(--syk-gold);
+  --font-sans: 'Egyptienne for Stryker', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+/* Form controls on white cards stay readable (body text is white). */
+input, select, textarea, button {
+  color: #111827;
+}
+
+/* 16px+ inputs avoid iOS zooming the page on focus. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+input::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Comfortable tap targets on phones. */
+@media (max-width: 640px) {
+  button {
+    min-height: 44px;
+  }
+}
