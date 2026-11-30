@@ -5,12 +5,11 @@ import { useEffect, useState } from 'react'
 import {
   getAllowlistEntries,
   isAllowlistedEmail,
-  isValidProjectForEmail,
   type SwagProject,
 } from '@/lib/allowlist'
-import { getUserEmail, getUserProject } from '@/lib/session'
+import { getUserEmail, getUserProject, setUserProject } from '@/lib/session'
 
-/** Redirect to login unless a valid allowlisted email + project are in sessionStorage. */
+/** Redirect to login unless a valid allowlisted email is in sessionStorage. */
 export function useRequireEmail() {
   const router = useRouter()
   const [email, setEmail] = useState<string | null>(null)
@@ -19,21 +18,22 @@ export function useRequireEmail() {
 
   useEffect(() => {
     const storedEmail = getUserEmail()
-    const storedProject = getUserProject()
     if (!storedEmail || !isAllowlistedEmail(storedEmail)) {
       router.replace('/')
       return
     }
-    // Dual-project invitees must have chosen Flex vs Tenders at login.
-    if (!storedProject || !isValidProjectForEmail(storedEmail, storedProject)) {
-      router.replace('/')
-      return
+
+    // Project is backend/invoicing only — never shown in the UI.
+    // Keep a silent session value for shipping country prefill.
+    let storedProject = getUserProject()
+    if (!storedProject) {
+      const first = getAllowlistEntries(storedEmail)[0]?.project
+      if (first) {
+        setUserProject(first)
+        storedProject = first
+      }
     }
-    // Defensive: email must still resolve to at least one allowlist row.
-    if (getAllowlistEntries(storedEmail).length === 0) {
-      router.replace('/')
-      return
-    }
+
     setEmail(storedEmail)
     setProject(storedProject)
     setReady(true)

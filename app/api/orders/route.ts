@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   allowsMultipleOrders,
+  getAllowlistEntries,
   isAllowlistedEmail,
-  isValidProjectForEmail,
   normalizeEmail,
   type SwagProject,
 } from '@/lib/allowlist'
@@ -74,7 +74,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const {
       email,
-      project,
       firstName,
       lastName,
       phone,
@@ -89,7 +88,6 @@ export async function POST(request: NextRequest) {
       items,
     } = body as {
       email?: string
-      project?: string
       firstName?: string
       lastName?: string
       phone?: string
@@ -129,10 +127,38 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'This email is not on the invite list.' }, { status: 403 })
     }
 
-    // Project must match an allowlist row for this email (Flex vs Tenders invoicing).
-    const orderProject = String(project || '').trim() as SwagProject
-    if (!isValidProjectForEmail(normalizedEmail, orderProject)) {
-      return NextResponse.json({ error: 'Invalid project for this email.' }, { status: 400 })
+    // Project is assigned server-side from the allowlist (hidden from the storefront).
+    // Dual-listed emails get the next project that does not already have an order.
+    const allowlistProjects = Array.from(
+      new Set(getAllowlistEntries(normalizedEmail).map((entry) => entry.project))
+    ) as SwagProject[]
+    if (allowlistProjects.length === 0) {
+      return NextResponse.json({ error: 'This email is not on the invite list.' }, { status: 403 })
+    }
+
+    let orderProject: SwagProject | null = null
+    if (allowsMultipleOrders(normalizedEmail)) {
+      orderProject = allowlistProjects[0]
+    } else {
+      for (const candidate of allowlistProjects) {
+        const { data: existingForProject, error: existingLookupError } = await supabase
+          .from('syk_it_gifts_orders')
+          .select('order_number')
+          .eq('email', normalizedEmail)
+          .eq('project', candidate)
+          .maybeSingle()
+        if (existingLookupError) throw existingLookupError
+        if (!existingForProject) {
+          orderProject = candidate
+          break
+        }
+      }
+      if (!orderProject) {
+        return NextResponse.json(
+          { error: 'This email has already been used to place an order. Only one order is allowed per email.' },
+          { status: 409 }
+        )
+      }
     }
 
     // Resolve each line against the live catalog (never trust browser prices).
@@ -210,27 +236,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Invitees: one order per email+project. Test emails may reorder freely.
-    if (!allowsMultipleOrders(normalizedEmail)) {
-      const { data: existingOrder, error: existingError } = await supabase
-        .from('syk_it_gifts_orders')
-        .select('order_number')
-        .eq('email', normalizedEmail)
-        .eq('project', orderProject)
-        .maybeSingle()
-
-      if (existingError) throw existingError
-      if (existingOrder) {
-        return NextResponse.json(
-          {
-            error:
-              'This email has already placed an order for this project. Only one order is allowed per email and project.',
-          },
-          { status: 409 }
-        )
-      }
-    }
-
     const orderNumber = await generateOrderNumber()
     const legalFirst = String(firstName).trim()
     const legalLast = String(lastName).trim()
@@ -268,7 +273,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              'This email has already placed an order for this project. Only one order is allowed per email and project.',
+              'This email has already been used to place an order. Only one order is allowed per email.',
           },
           { status: 409 }
         )

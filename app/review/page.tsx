@@ -11,7 +11,6 @@ import {
   clearCheckoutSession,
   getCart,
   getShipping,
-  getUserProject,
   setOrderNumber,
 } from '@/lib/session'
 import { useRequireEmail } from '@/lib/use-require-email'
@@ -22,7 +21,7 @@ const BG = '#0b1220'
 
 export default function ReviewPage() {
   const router = useRouter()
-  const { email, project, ready: authReady } = useRequireEmail()
+  const { email, ready: authReady } = useRequireEmail()
   const [cart, setCartState] = useState<CartLine[]>([])
   const [shipping, setShippingState] = useState<ShippingInfo | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -46,21 +45,16 @@ export default function ReviewPage() {
 
   const handleSubmit = async () => {
     if (!shipping || cart.length === 0) return
-    const orderProject = project || getUserProject()
-    if (!orderProject) {
-      setError('Missing project. Please sign in again.')
-      return
-    }
     setError('')
     setSubmitting(true)
 
     try {
+      // Project is resolved server-side from the allowlist (not shown on the storefront).
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: shipping.email,
-          project: orderProject,
           firstName: shipping.firstName,
           lastName: shipping.lastName,
           phone: shipping.phone,
@@ -117,11 +111,6 @@ export default function ReviewPage() {
         <div className="mb-6 text-center">
           <h1 className="font-display mb-2 text-2xl font-bold text-gray-900 sm:text-3xl">Review Your Order</h1>
           <p className="text-gray-600">Confirm your gifts and shipping details before submitting</p>
-          {project && (
-            <p className="mt-2 text-sm text-gray-500">
-              Project: <span className="font-medium text-gray-800">{project}</span>
-            </p>
-          )}
         </div>
 
         {error && (

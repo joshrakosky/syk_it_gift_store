@@ -12,9 +12,9 @@ const BG = '#0b1220'
 
 export default function InstructionsPage() {
   const router = useRouter()
-  const { email, project, ready } = useRequireEmail()
+  const { email, ready } = useRequireEmail()
 
-  if (!ready || !email || !project) {
+  if (!ready || !email) {
     return (
       <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: BG }}>
         <p className="text-xl text-white">Loading...</p>
@@ -38,16 +38,11 @@ export default function InstructionsPage() {
 
         <ul className="mb-8 list-disc space-y-3 pl-5 text-gray-700">
           <li>
-            You are ordering for <strong>{project}</strong>.
-          </li>
-          <li>
             Your product budget is <strong>{formatPrice(BUDGET)}</strong>. You can select multiple items as long as the
             cart total stays at or under that amount.
           </li>
           <li>Shipping and any customs duty/VAT are handled separately — they are not deducted from your budget.</li>
-          <li>
-            One order per email and project. After you submit, you cannot place another order for the same project.
-          </li>
+          <li>One order per email. After you submit, you cannot place another order with the same email.</li>
           <li>
             Enter your full legal name (Latin characters) and a complete delivery address. Use the correct postal /
             PIN / ZIP format for your country. Business addresses need a VAT or EORI number.
