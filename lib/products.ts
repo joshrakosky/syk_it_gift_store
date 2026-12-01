@@ -113,8 +113,8 @@ export function productRequiresColor(product: GiftProduct): boolean {
   return (product.available_colors?.length ?? 0) > 0
 }
 
-// Only categories that appear in this IT catalog (no drinkware/coolers/blankets/outdoor).
-export const PRODUCT_STYLES = ["Men's", "Women's", 'Bags', 'Electronics'] as const
+// Categories used by this IT catalog (Drinkware restored for YETI + Owala).
+export const PRODUCT_STYLES = ["Men's", "Women's", 'Bags', 'Electronics', 'Drinkware'] as const
 
 export type ProductStyle = (typeof PRODUCT_STYLES)[number]
 
@@ -131,6 +131,7 @@ export function getProductStyle(product: GiftProduct): ProductStyle {
     return 'Bags'
   }
   if (/\b(earbud|earbuds|speaker|power bank|power boost)\b/.test(name)) return 'Electronics'
+  if (/\b(tumbler|bottle|cup|mug|pint|freesip|rambler)\b/.test(name)) return 'Drinkware'
   if (
     /\b(jacket|vest|soft.?shell|rain|wind|polo|fleece|1\/4-?zip|1\/2-?zip|full-?zip|quarter.?zip)\b/.test(
       name

@@ -6,15 +6,29 @@ import type { OrderItem, OrderWithItems } from '@/types'
 export const FLEX_PROJECT = 'Flex Swag Tracker'
 export const TENDERS_PROJECT = 'Tenders Swag Tracker'
 
-export function buildOrderDetailRows(orders: OrderWithItems[]) {
+export type OrderDetailOptions = {
+  /** Force Project column (used when mirroring a split-budget order onto both sheets). */
+  projectOverride?: string
+  /** Scale line/order dollar amounts (0.5 = half to each project for Raluca). */
+  amountScale?: number
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100
+}
+
+export function buildOrderDetailRows(orders: OrderWithItems[], options: OrderDetailOptions = {}) {
+  const scale = options.amountScale ?? 1
   const rows: Record<string, string | number>[] = []
 
   for (const order of orders) {
     const items = order.items?.length ? order.items : [null]
+    const orderTotal = round2(Number(order.order_total) * scale)
     for (const item of items) {
+      const lineTotal = item ? round2(Number(item.line_total) * scale) : ''
       rows.push({
         'Order Number': order.order_number,
-        Project: order.project || '',
+        Project: options.projectOverride ?? order.project ?? '',
         'Order Date': new Date(order.created_at).toLocaleDateString(),
         'First Name': order.first_name,
         'Last Name': order.last_name,
@@ -36,8 +50,8 @@ export function buildOrderDetailRows(orders: OrderWithItems[]) {
         'Item #': item?.item_number || '',
         'Unit Price': item ? formatPrice(Number(item.unit_price)) : '',
         Quantity: item?.quantity ?? '',
-        'Line Total': item ? formatPrice(Number(item.line_total)) : '',
-        'Order Total': formatPrice(Number(order.order_total)),
+        'Line Total': item ? formatPrice(lineTotal as number) : '',
+        'Order Total': formatPrice(orderTotal),
       })
     }
   }

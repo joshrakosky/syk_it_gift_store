@@ -6,7 +6,7 @@ import {
   normalizeEmail,
   type SwagProject,
 } from '@/lib/allowlist'
-import { BUDGET } from '@/lib/budget'
+import { budgetForEmail, isSplitReportEmail } from '@/lib/budget'
 import {
   getPriceForSize,
   getProductColor,
@@ -128,7 +128,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Project is assigned server-side from the allowlist (hidden from the storefront).
-    // Dual-listed emails get the next project that does not already have an order.
     const allowlistProjects = Array.from(
       new Set(getAllowlistEntries(normalizedEmail).map((entry) => entry.project))
     ) as SwagProject[]
@@ -136,8 +135,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'This email is not on the invite list.' }, { status: 403 })
     }
 
+    // Raluca: one $400 order total (export later splits 50/50 across Flex + Tenders).
+    if (isSplitReportEmail(normalizedEmail) && !allowsMultipleOrders(normalizedEmail)) {
+      const { data: existingAny, error: existingAnyError } = await supabase
+        .from('syk_it_gifts_orders')
+        .select('order_number')
+        .eq('email', normalizedEmail)
+        .limit(1)
+        .maybeSingle()
+      if (existingAnyError) throw existingAnyError
+      if (existingAny) {
+        return NextResponse.json(
+          { error: 'This email has already been used to place an order. Only one order is allowed per email.' },
+          { status: 409 }
+        )
+      }
+    }
+
     let orderProject: SwagProject | null = null
-    if (allowsMultipleOrders(normalizedEmail)) {
+    if (allowsMultipleOrders(normalizedEmail) || isSplitReportEmail(normalizedEmail)) {
+      // Test + split-report emails: store primary (first) project; export mirrors for budgeting.
       orderProject = allowlistProjects[0]
     } else {
       for (const candidate of allowlistProjects) {
@@ -229,9 +246,11 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    if (orderTotal > BUDGET + 0.001) {
+    // Raluca gets $400; all other invitees stay at $200.
+    const budgetLimit = budgetForEmail(normalizedEmail)
+    if (orderTotal > budgetLimit + 0.001) {
       return NextResponse.json(
-        { error: `Order total exceeds the $${BUDGET} budget.` },
+        { error: `Order total exceeds the $${budgetLimit} budget.` },
         { status: 400 }
       )
     }
@@ -259,7 +278,7 @@ export async function POST(request: NextRequest) {
         shipping_email: normalizedEmail,
         address_type: normalizedType,
         vat_eori: normalizedType === 'business' ? String(vatEori).trim() : null,
-        budget_limit: BUDGET,
+        budget_limit: budgetLimit,
         order_total: orderTotal,
       })
       .select()

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import ExportOrdersButton from '@/components/ExportOrdersButton'
 import HelpIcon from '@/components/HelpIcon'
-import { BUDGET } from '@/lib/budget'
+import { budgetForEmail } from '@/lib/budget'
 import { formatPrice } from '@/lib/products'
 import { useRequireEmail } from '@/lib/use-require-email'
 
@@ -13,6 +13,7 @@ const BG = '#0b1220'
 export default function InstructionsPage() {
   const router = useRouter()
   const { email, ready } = useRequireEmail()
+  const budget = budgetForEmail(email)
 
   if (!ready || !email) {
     return (
@@ -38,7 +39,7 @@ export default function InstructionsPage() {
 
         <ul className="mb-8 list-disc space-y-3 pl-5 text-gray-700">
           <li>
-            Your product budget is <strong>{formatPrice(BUDGET)}</strong>. You can select multiple items as long as the
+            Your product budget is <strong>{formatPrice(budget)}</strong>. You can select multiple items as long as the
             cart total stays at or under that amount.
           </li>
           <li>Shipping and any customs duty/VAT are handled separately — they are not deducted from your budget.</li>

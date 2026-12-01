@@ -22,7 +22,7 @@ const defaultSheet =
   process.argv[2] ||
   path.join(process.env.USERPROFILE || '', 'Desktop', 'syk_it_gift_store_missing_products.xlsx')
 
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL']
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL']
 
 function parseSizes(raw) {
   const value = String(raw || '').replace(/\u00a0/g, ' ').trim()
@@ -39,7 +39,7 @@ function parseSizes(raw) {
 
 function isApparelWithUpcharges(sizes) {
   if (!sizes || sizes.length === 0) return false
-  return sizes.some((size) => ['2XL', '3XL', '4XL'].includes(size))
+  return sizes.some((size) => ['2XL', '3XL', '4XL', '5XL', '6XL'].includes(size))
 }
 
 function round2(n) {
@@ -53,6 +53,8 @@ function priceBySize(base, sizes) {
     if (size === '2XL') map[size] = round2(base + 2)
     else if (size === '3XL') map[size] = round2(base + 4)
     else if (size === '4XL') map[size] = round2(base + 5)
+    else if (size === '5XL') map[size] = round2(base + 7)
+    else if (size === '6XL') map[size] = round2(base + 8)
   }
   return Object.keys(map).length ? map : null
 }

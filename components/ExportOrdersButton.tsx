@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import * as XLSX from 'xlsx'
+import { isSplitReportEmail } from '@/lib/budget'
 import {
   FLEX_PROJECT,
   TENDERS_PROJECT,
@@ -78,19 +79,39 @@ export default function ExportOrdersButton() {
         items: itemsByOrder.get(order.id) ?? [],
       }))
 
-      // Split Order Details by project for shipping/invoicing; Product Counts stay combined.
-      const flexOrders = ordersWithItems.filter((o) => o.project === FLEX_PROJECT)
-      const tendersOrders = ordersWithItems.filter((o) => o.project === TENDERS_PROJECT)
+      // Split Order Details by project. Raluca's single $400 order is mirrored 50/50 onto both sheets.
+      const splitOrders = ordersWithItems.filter((o) => isSplitReportEmail(o.email))
+      const flexOrders = ordersWithItems.filter(
+        (o) => o.project === FLEX_PROJECT && !isSplitReportEmail(o.email)
+      )
+      const tendersOrders = ordersWithItems.filter(
+        (o) => o.project === TENDERS_PROJECT && !isSplitReportEmail(o.email)
+      )
+
+      const flexRows = [
+        ...buildOrderDetailRows(flexOrders),
+        ...buildOrderDetailRows(splitOrders, {
+          projectOverride: FLEX_PROJECT,
+          amountScale: 0.5,
+        }),
+      ]
+      const tendersRows = [
+        ...buildOrderDetailRows(tendersOrders),
+        ...buildOrderDetailRows(splitOrders, {
+          projectOverride: TENDERS_PROJECT,
+          amountScale: 0.5,
+        }),
+      ]
 
       const workbook = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(
         workbook,
-        XLSX.utils.json_to_sheet(buildOrderDetailRows(flexOrders)),
+        XLSX.utils.json_to_sheet(flexRows),
         'Order Details - Flex'
       )
       XLSX.utils.book_append_sheet(
         workbook,
-        XLSX.utils.json_to_sheet(buildOrderDetailRows(tendersOrders)),
+        XLSX.utils.json_to_sheet(tendersRows),
         'Order Details - Tenders'
       )
       XLSX.utils.book_append_sheet(

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import CatalogImage from '@/components/CatalogImage'
 import ExportOrdersButton from '@/components/ExportOrdersButton'
 import HelpIcon from '@/components/HelpIcon'
-import { BUDGET, canAfford, remainingBudget } from '@/lib/budget'
+import { budgetForEmail, canAfford, remainingBudget } from '@/lib/budget'
 import {
   fetchActiveProducts,
   formatCatalogPrice,
@@ -76,8 +76,10 @@ export default function ProductsPage() {
     }
   }, [authReady])
 
+  // Raluca (dual-project) gets $400; everyone else $200.
+  const budget = budgetForEmail(email)
   const spent = cartTotal(cart)
-  const remaining = remainingBudget(spent)
+  const remaining = remainingBudget(spent, budget)
   const activeProduct = products.find((product) => product.id === activeId) ?? null
   const pick = activeId ? selections[activeId] : undefined
   const activeColorName = activeProduct
@@ -131,9 +133,9 @@ export default function ProductsPage() {
     const unitPrice = getPriceForSize(activeProduct, needsSize ? current.size : undefined)
     const qty = Math.max(1, Math.floor(addQty) || 1)
     const lineCost = Math.round(unitPrice * qty * 100) / 100
-    if (!canAfford(spent, lineCost)) {
+    if (!canAfford(spent, lineCost, budget)) {
       setError(
-        `Adding ${qty} would exceed your ${formatPrice(BUDGET)} budget. Try a lower quantity.`
+        `Adding ${qty} would exceed your ${formatPrice(budget)} budget. Try a lower quantity.`
       )
       return
     }
@@ -191,8 +193,8 @@ export default function ProductsPage() {
     const target = cart.find((row) => cartLineKey(row) === key)
     if (!target) return
     const delta = (qty - target.qty) * target.unitPrice
-    if (delta > 0 && !canAfford(spent, delta)) {
-      setError(`That quantity would exceed your ${formatPrice(BUDGET)} budget.`)
+    if (delta > 0 && !canAfford(spent, delta, budget)) {
+      setError(`That quantity would exceed your ${formatPrice(budget)} budget.`)
       return
     }
     persistCart(cart.map((row) => (cartLineKey(row) === key ? { ...row, qty } : row)))
@@ -204,8 +206,8 @@ export default function ProductsPage() {
       setError('Add at least one product to continue')
       return
     }
-    if (spent > BUDGET) {
-      setError(`Cart total exceeds the ${formatPrice(BUDGET)} budget`)
+    if (spent > budget) {
+      setError(`Cart total exceeds the ${formatPrice(budget)} budget`)
       return
     }
     router.push('/shipping')
@@ -251,7 +253,7 @@ export default function ProductsPage() {
               Choose Your Gifts
             </h1>
             <p className="text-sm text-white/80 sm:text-base">
-              Select products within your {formatPrice(BUDGET)} budget
+              Select products within your {formatPrice(budget)} budget
             </p>
           </div>
 
@@ -295,7 +297,7 @@ export default function ProductsPage() {
               <div
                 className="h-full rounded-full transition-all"
                 style={{
-                  width: `${Math.min(100, (spent / BUDGET) * 100)}%`,
+                  width: `${Math.min(100, (spent / budget) * 100)}%`,
                   backgroundColor: ACCENT,
                 }}
               />
